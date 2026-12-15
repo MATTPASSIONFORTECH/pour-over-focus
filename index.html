@@ -37,7 +37,8 @@
      Counter (chill)  ·  Quiet Table (focus)  ·  Community Table (ideas)
    Sections: 1 tokens · 2 base · 3 the room (walls, pendants, shelves)
              4 top bar + zone switcher · 5 floor layout · 6 zones
-             7 controls · 8 lock-in · 9 responsive · 10 reduced motion
+             7 controls · 8 lock-in · 9 responsive · 11 walk-through scene
+             12 order station · 13 the drink you carry · 10 reduced motion (last)
    ============================================================ */
 
 /* ---------- 1. tokens ---------- */
@@ -203,6 +204,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
   transition: opacity .45s ease, box-shadow .45s ease, border-color .45s ease;
   min-width: 0;
   overflow: hidden;            /* the lamp's light pool stays inside its area */
+  overflow: clip;              /* same, but lets the cup preview stay sticky */
 }
 .zone > .pendant { z-index: -1; }
 .zone.active { border-color: var(--line-strong); box-shadow: 0 40px 100px -40px rgba(255, 150, 40, 0.28), 0 30px 80px -40px rgba(0,0,0,.8); }
@@ -211,23 +213,6 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .zone-head h2 { font-size: clamp(26px, 2.6vw, 36px); }
 .zone-head p { color: var(--muted); margin-top: 8px; max-width: 46ch; margin-inline: auto; }
 
-/* doorways: what you can see of the other areas from here */
-.doorways { display: grid; gap: 12px; }
-.door {
-  display: grid; grid-template-columns: 44px 1fr; align-items: center; column-gap: 14px; row-gap: 2px;
-  width: 100%; min-height: 64px; padding: 12px 16px; text-align: left; cursor: pointer;
-  border-radius: 16px; border: 1px solid var(--line); background: rgba(255, 214, 160, 0.05);
-  transition: background .25s ease, border-color .25s ease, transform .25s ease;
-  text-decoration: none; color: var(--text);
-}
-.door:hover { background: rgba(255, 214, 160, 0.10); border-color: var(--line-strong); }
-.door .door-ico { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: rgba(255, 178, 77, 0.14); color: var(--amber-hi); }
-.door .door-ico svg { width: 24px; height: 24px; }
-.door b { display: block; font-size: 16px; }
-.door small { display: block; color: var(--muted); font-size: 14px; }
-.door .door-ico { grid-row: span 2; }
-.door .door-state { grid-column: 2; color: var(--amber-hi); font-weight: 700; font-variant-numeric: tabular-nums; font-size: 14px; }
-.peeks { display: none; }
 
 /* ---------- 6. zones ---------- */
 /* Counter: shelves of cubbies, each with its own small light */
@@ -247,8 +232,8 @@ button, input, textarea, select { font: inherit; color: inherit; }
   background: #fff3d6; box-shadow: 0 0 10px 3px rgba(255, 220, 160, 0.8);
 }
 .cubby i { position: absolute; bottom: 6px; border-radius: 3px 3px 5px 5px; }
-.cubby .cup { width: 16px; height: 18px; background: #efe4d2; left: calc(50% - 14px); }
-.cubby .cup + .cup { left: calc(50% + 2px); background: #d8c9b2; }
+.cubby .ware { width: 16px; height: 18px; background: #efe4d2; left: calc(50% - 14px); }
+.cubby .ware + .ware { left: calc(50% + 2px); background: #d8c9b2; }
 .cubby .jar { width: 18px; height: 30px; border-radius: 5px; background: linear-gradient(#8a5a30 0 30%, #c58b4f 30%); left: calc(50% - 9px); }
 .cubby .tin { width: 26px; height: 20px; border-radius: 4px; background: #6f8a5b; left: calc(50% - 13px); }
 .cubby .leaf { width: 22px; height: 26px; left: calc(50% - 11px); bottom: 8px; border-radius: 60% 0 60% 0; background: var(--leaf); transform: rotate(-20deg); }
@@ -395,7 +380,6 @@ details.settings[open] summary::after { content: "–"; }
 /* ---------- 8. lock-in: tuck everything else away ---------- */
 body.locked .zone-nav,
 body.locked .status,
-body.locked .peeks,
 body.locked .zone:not(#zone-focus),
 body.locked .focus-extra { display: none !important; }
 body.locked .floor { grid-template-columns: minmax(0, 720px) !important; justify-content: center; }
@@ -419,10 +403,12 @@ body.locked #zone-focus { opacity: 1; display: block; }
   .zone:not(.active) { display: none; }
   .floor { max-width: 860px; }
 }
-/* tablet: you can still see the other two areas through the doorways */
 @media (min-width: 700px) and (max-width: 1099.98px) {
-  .peeks { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: 860px; margin: 0 auto; padding: 0 var(--gap) var(--gap); }
+  .zone-nav a, .chip { white-space: nowrap; }
+  .zone-nav a { padding: 0 13px; }
+  .zone-nav a svg { display: none; }
 }
+@media (min-width: 700px) and (max-width: 899.98px) { .brand span { display: none; } }
 /* phone: single column, compact zone switcher along the bottom */
 @media (max-width: 699.98px) {
   :root { --gap: 16px; }
@@ -463,9 +449,267 @@ body.locked #zone-focus { opacity: 1; display: block; }
   .dial { width: min(100%, 280px, max(150px, calc(100vh - 420px))); width: min(100%, 280px, max(150px, calc(100svh - 420px))); }
 }
 
+/* ---------- 11. walk-through scene: one room, three places ----------
+   --pan is -1 at the counter, 0 at the quiet table, 1 at the community
+   table. Each layer slides by a different amount (back least, foreground
+   most), the floor tilts a little and the light follows you. */
+.scene { max-width: 1720px; margin: 0 auto; padding: calc(var(--gap) * .7) var(--gap) 0; }
+.scene-view {
+  --pan: 0;
+  position: relative; height: clamp(160px, 15vw, 216px); border-radius: var(--radius); overflow: hidden;
+  border: 1px solid var(--line); isolation: isolate;
+  background: linear-gradient(180deg, #2b1e15 0%, #23180f 64%, #140d09 64.5%, #0f0a07 100%);
+}
+body[data-zone="counter"] .scene-view { --pan: -1; }
+body[data-zone="ideas"] .scene-view { --pan: 1; }
+.scene-back, .scene-floor, .scene-mid, .scene-fore, .scene-light {
+  position: absolute; transition: transform .9s cubic-bezier(.3, .7, .2, 1);
+}
+.scene-back {
+  inset: 0 -6%; z-index: 0;
+  background:
+    repeating-linear-gradient(180deg, rgba(0,0,0,0) 0 26px, rgba(10, 6, 4, .55) 26px 28px),
+    repeating-linear-gradient(90deg, rgba(0,0,0,0) 0 180px, rgba(0,0,0,.12) 180px 182px);
+  transform: translateX(calc(var(--pan) * -2%));
+}
+.s-lamp { position: absolute; top: 0; width: 34px; margin-left: -17px; height: 52px; }
+.s-lamp::before { content: ""; position: absolute; left: 16px; top: 0; width: 2px; height: 26px; background: #0c0806; }
+.s-lamp::after {
+  content: ""; position: absolute; left: 3px; top: 24px; width: 28px; height: 17px;
+  border-radius: 50% 50% 6px 6px / 90% 90% 6px 6px;
+  background: radial-gradient(120% 120% at 35% 20%, #ffd79a, #ffb24d 40%, #b8601a);
+  box-shadow: 0 0 16px 3px rgba(255, 178, 77, .35); opacity: .55; transition: opacity .6s ease, box-shadow .6s ease;
+}
+.s-lamp[data-for="counter"] { left: 17%; } .s-lamp[data-for="focus"] { left: 50%; } .s-lamp[data-for="ideas"] { left: 83%; }
+body[data-zone="counter"] .s-lamp[data-for="counter"]::after,
+body[data-zone="focus"] .s-lamp[data-for="focus"]::after,
+body[data-zone="ideas"] .s-lamp[data-for="ideas"]::after { opacity: 1; box-shadow: 0 0 26px 8px rgba(255, 178, 77, .55); }
+.s-shelf {
+  position: absolute; left: 4%; top: 30%; width: 24%; height: 22%; border-radius: 4px;
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,0) 0 22%, #5e3b20 22% 24%),
+    radial-gradient(60% 90% at 50% 0%, rgba(255, 214, 150, .35), transparent 70%), #24160d;
+  box-shadow: 0 0 0 3px #6b4526;
+}
+.scene-floor {
+  left: -25%; right: -25%; bottom: 0; height: 37%; z-index: 0; transform-origin: 50% 100%;
+  background: repeating-linear-gradient(90deg, #2a1b11 0 70px, #1a110b 70px 72px);
+  transform: perspective(260px) rotateX(52deg) translateX(calc(var(--pan) * -5%));
+  opacity: .9;
+}
+.scene-light {
+  top: -35%; left: 20%; width: 60%; height: 170%; z-index: 1; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 178, 77, .26), rgba(255, 178, 77, .08) 60%, transparent);
+  transform: translateX(calc(var(--pan) * 55%));
+}
+.scene-mid {
+  inset: 0; z-index: 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end;
+  padding: 0 5% 10px;
+  transform: perspective(900px) translateX(calc(var(--pan) * -4%)) rotateY(calc(var(--pan) * 2.5deg));
+}
+.spot {
+  display: grid; justify-items: center; gap: 4px; min-height: var(--tap); padding: 4px 6px 2px; border-radius: 16px;
+  color: var(--text); text-decoration: none; transition: transform .6s ease;
+}
+.spot svg { width: min(100%, 170px); height: clamp(58px, 7.2vw, 104px); filter: brightness(.62) saturate(.8); transition: filter .6s ease; }
+.spot:hover svg, .spot:focus-visible svg { filter: brightness(.85); }
+.spot[aria-current="location"] { transform: scale(1.05); }
+.spot[aria-current="location"] svg { filter: none; }
+.spot-label {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 3px 12px; border-radius: 999px;
+  background: rgba(18, 12, 9, .9); border: 1px solid var(--line-strong); font-weight: 700; font-size: 14px; white-space: nowrap;
+}
+.spot-label .sp-short { display: none; }
+.spot-label small { color: var(--muted); font-weight: 600; font-size: 12.5px; }
+.spot[aria-current="location"] .spot-label { background: var(--amber); color: #23150a; border-color: var(--amber); }
+.spot[aria-current="location"] .spot-label small { color: #3a2410; }
+.scene-fore { inset: 0; z-index: 3; pointer-events: none; transform: translateX(calc(var(--pan) * -9%)); }
+.scene-fore i { position: absolute; bottom: -30px; width: 54px; height: 76px; border-radius: 60% 0 60% 0; background: #1f3019; filter: blur(1.5px); opacity: .9; }
+.scene-fore .f1 { left: -14px; transform: rotate(-28deg); }
+.scene-fore .f2 { left: 26px; bottom: -40px; transform: rotate(8deg); background: #263a1e; }
+.scene-fore .f3 { right: -18px; transform: rotate(32deg) scaleX(-1); }
+.scene-fore .f4 { right: 24px; bottom: -44px; transform: rotate(-6deg); background: #263a1e; }
+
+/* ---------- 12. the order station ---------- */
+.order { margin: 0 0 18px; }
+.menu-open {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px 16px;
+  padding: 16px 18px; border-radius: 16px; background: #1b211c; border: 6px solid #4a3020;
+  box-shadow: inset 0 0 30px rgba(0,0,0,.55); color: #e9efe4;
+}
+.menu-open h3 { font-size: 20px; color: #f3e9d0; }
+.menu-open p { color: #cfd8c9; font-size: 14.5px; margin-top: 2px; }
+.order-panel { margin-top: 14px; container-type: inline-size; }
+.order-grid { display: grid; gap: 16px; }
+/* narrow: while choosing, the preview is a small strip that stays in view */
+.order-panel[data-state="menu"] .cup-stage {
+  position: sticky; top: 76px; z-index: 5; grid-template-columns: 70px minmax(0, 1fr); justify-items: start; align-items: center;
+  column-gap: 14px; text-align: left; padding: 8px 14px; background-color: #1c140f;
+}
+.order-panel[data-state="menu"] .cup-stage .cup { zoom: .55; grid-row: span 2; }
+.order-panel[data-state="menu"] .cup-stage .saucer { display: none; }
+.order-panel[data-state="menu"] .cup-stage .cup-recipe { grid-column: 2; }
+@container (min-width: 520px) {
+  .order-grid { grid-template-columns: 210px minmax(0, 1fr); align-items: start; }
+  .order-panel[data-state] .cup-stage { position: sticky; top: 96px; grid-template-columns: none; justify-items: center; text-align: center; padding: 14px 12px 16px; }
+  .order-panel[data-state] .cup-stage .cup { zoom: 1; grid-row: auto; }
+  .order-panel[data-state] .cup-stage .saucer { display: block; }
+  .order-panel[data-state] .cup-stage .cup-recipe { grid-column: auto; }
+}
+.cup-stage {
+  display: grid; justify-items: center; align-content: start; gap: 6px; padding: 14px 12px 16px; border-radius: 18px; text-align: center;
+  background: radial-gradient(70% 60% at 50% 35%, rgba(255, 178, 77, .18), transparent 70%), rgba(10, 7, 5, .4);
+  border: 1px solid var(--line); scroll-margin-top: 84px;
+}
+.cup-name { font-family: var(--serif); font-size: 19px; font-weight: 600; }
+.cup-recipe { color: var(--muted); font-size: 14px; min-height: 1.5em; }
+.saucer { width: 150px; height: 12px; margin-top: -4px; border-radius: 50%; background: radial-gradient(60% 100% at 50% 0%, rgba(255, 214, 160, .3), transparent 70%); }
+
+/* the glass: every vessel is see-through so each layer shows */
+.cup { position: relative; width: 110px; height: 130px; margin-top: 44px; }
+.cup .glass {
+  position: absolute; inset: 0; overflow: hidden; border: 3px solid rgba(255, 240, 220, .6); border-top-width: 2px;
+  border-radius: 6px 6px 28px 28px; background: rgba(255, 240, 220, .05);
+  box-shadow: inset 7px 0 12px -6px rgba(255, 255, 255, .25), 0 18px 28px -14px #000;
+}
+.cup .glass::after { content: ""; position: absolute; left: 10px; top: 8px; bottom: 16px; width: 6px; border-radius: 6px; background: rgba(255, 255, 255, .14); z-index: 3; }
+.cup .handle { position: absolute; right: -26px; top: 24px; width: 27px; height: 58px; border: 3px solid rgba(255, 240, 220, .6); border-left: 0; border-radius: 0 20px 20px 0; }
+.cup[data-vessel="demi"] { width: 80px; height: 72px; margin-top: 102px; }
+.cup[data-vessel="demi"] .glass { border-radius: 5px 5px 22px 22px; }
+.cup[data-vessel="demi"] .handle { right: -19px; top: 14px; width: 20px; height: 34px; }
+.cup[data-vessel="tumbler"] { width: 92px; height: 144px; margin-top: 30px; }
+.cup[data-vessel="tumbler"] .glass { border-radius: 4px 4px 16px 16px; }
+.cup[data-vessel="tumbler"] .handle { display: none; }
+.liquid {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 84%; display: flex; flex-direction: column-reverse;
+  /* --level (0–1) is how much is left: the top is drunk first */
+  clip-path: inset(calc((1 - var(--level, 1)) * 100%) 0 0 0); transition: clip-path .5s linear;
+}
+.layer { height: 0; flex: 0 0 auto; background: var(--c); transition: height 1s cubic-bezier(.3, .7, .2, 1); }
+.layer.on { height: var(--h); }
+.layer.swirl { background: linear-gradient(100deg, var(--c) 0 22%, var(--c2) 38%, var(--c) 52%, var(--c2) 70%, var(--c) 86%); }
+.layer.crema { box-shadow: inset 0 8px 0 -2px #b9814a; }
+.fizz { position: absolute; inset: 16% 10% 0; opacity: 0; transition: opacity .8s ease; }
+.fizz.on { opacity: 1; }
+.fizz b { position: absolute; bottom: 0; width: 5px; height: 5px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .7); animation: rise 2.6s linear infinite; }
+@keyframes rise { from { transform: translateY(0); opacity: .9; } to { transform: translateY(-90px); opacity: 0; } }
+.surface { position: absolute; left: 6%; right: 6%; bottom: calc(84% * var(--level, 1)); height: 0; z-index: 2; transition: bottom .5s linear, opacity .4s ease; }
+.cup.empty .surface { opacity: 0; }
+.bit { position: absolute; bottom: -5px; opacity: 0; transform: translateY(-22px); transition: opacity .5s ease, transform .7s cubic-bezier(.3, .7, .2, 1); }
+.bit.on { opacity: 1; transform: none; }
+.bit.mint { width: 16px; height: 9px; border-radius: 80% 0 80% 0; background: #5d9a52; }
+.bit.lime { width: 18px; height: 18px; bottom: -9px; border-radius: 50%; background: radial-gradient(circle, #e8f3b0 40%, #a8c94a 42% 70%, #6f9a2b 72%); }
+.bit.ginger { width: 6px; height: 6px; border-radius: 40%; background: #e9cf96; }
+.bit.sugar { width: 5px; height: 5px; border-radius: 1px; background: #fffaf0; box-shadow: 0 0 6px rgba(255, 255, 255, .8); }
+.bit.honey { width: 22px; height: 5px; border-radius: 6px; background: #e8a52a; box-shadow: 0 0 6px rgba(232, 165, 42, .6); }
+.bit.rose { width: 10px; height: 7px; border-radius: 70% 30% 70% 30%; background: linear-gradient(135deg, #f6c4d3, #e3809f); }
+.bit.cinnamon { width: 5px; height: 5px; border-radius: 50%; background: #a8693b; }
+.bit.cocoa { width: 6px; height: 4px; border-radius: 50%; background: #5a3a25; }
+.bit.coconut { width: 11px; height: 4px; border-radius: 4px; background: #e5c48f; }
+
+/* what the barista is holding: kettle stream, whisk, portafilter, spoon, shaker */
+.tool { position: absolute; left: 50%; bottom: calc(100% - 8px); width: 0; height: 0; z-index: 4; --tc: #6b3d1e; }
+.tool i { position: absolute; display: none; }
+.tool[data-tool="pour"] .t-stream, .tool[data-tool="drizzle"] .t-stream, .tool[data-tool="shot"] .t-stream { display: block; }
+.t-stream { left: -3px; bottom: -40px; width: 6px; height: 84px; border-radius: 6px; background: linear-gradient(var(--tc), var(--tc)); transform-origin: top; animation: stream .5s ease-in-out infinite alternate; }
+.tool[data-tool="shot"] .t-stream { width: 3px; left: -7px; box-shadow: 9px 0 0 var(--tc); height: 70px; bottom: -28px; }
+.tool[data-tool="shot"] .t-body { display: block; left: -26px; bottom: 40px; width: 52px; height: 14px; border-radius: 4px; background: #3a3a3c; box-shadow: 20px 0 0 -2px #222; }
+.tool[data-tool="whisk"] .t-body, .tool[data-tool="stir"] .t-body { display: block; transform-origin: 50% 0; animation: whisk .35s ease-in-out infinite alternate; }
+.tool[data-tool="whisk"] .t-body { left: -9px; bottom: -36px; width: 18px; height: 58px; border-radius: 3px 3px 9px 9px; background: repeating-linear-gradient(90deg, #e7cf9b 0 2px, transparent 2px 4px), linear-gradient(#b88a4a 0 40%, transparent 40%); }
+.tool[data-tool="stir"] .t-body { left: -2px; bottom: -48px; width: 4px; height: 80px; border-radius: 3px; background: linear-gradient(#c9c9cc, #8d8d92); }
+.tool[data-tool="sprinkle"] .t-body, .tool[data-tool="drop"] .t-body { display: block; left: -12px; bottom: 26px; width: 24px; height: 30px; border-radius: 6px 6px 4px 4px; background: #d9cdb8; transform: rotate(150deg); animation: shake .3s ease-in-out infinite alternate; }
+.tool[data-tool="drop"] .t-body { width: 18px; height: 12px; border-radius: 80% 0 80% 0; background: var(--tc); transform: none; animation: drop .9s ease-in infinite; bottom: 20px; left: -9px; }
+@keyframes stream { from { transform: scaleY(.92); opacity: .85; } to { transform: scaleY(1); opacity: 1; } }
+@keyframes whisk { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+@keyframes shake { from { transform: rotate(140deg); } to { transform: rotate(160deg); } }
+@keyframes drop { from { transform: translateY(0); opacity: 1; } to { transform: translateY(44px); opacity: 0; } }
+
+/* choosing: native radios and checkboxes dressed as pills */
+.order-form fieldset { border: 0; padding: 0; margin: 0 0 16px; min-width: 0; }
+.order-form legend { padding: 0; margin-bottom: 8px; font-weight: 700; }
+.order-form legend small { color: var(--muted); font-weight: 500; font-size: 13.5px; margin-left: 6px; }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { position: relative; display: inline-flex; }
+.pill input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.pill > span {
+  display: inline-flex; align-items: center; gap: 8px; min-height: var(--tap); padding: 0 15px; border-radius: 999px;
+  border: 1px solid var(--line-strong); background: rgba(255, 214, 160, .05); color: var(--muted); font-weight: 600; font-size: 14.5px;
+  transition: background .2s ease, border-color .2s ease;
+}
+.pill:hover > span { background: rgba(255, 214, 160, .11); color: var(--text); }
+.pill input:checked + span { background: rgba(255, 178, 77, .2); border-color: var(--amber); color: var(--text); }
+.pill input:checked + span::after { content: "✓"; color: var(--amber-hi); font-weight: 800; }
+.pill input:focus-visible + span { outline: 3px solid var(--amber); outline-offset: 2px; }
+.pill input:disabled { cursor: not-allowed; }
+.pills.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.pills.cards .pill > span { width: 100%; min-height: 60px; padding: 8px 12px; border-radius: 16px; text-align: left; }
+.pill .thumb { display: inline-block; width: 40px; height: 40px; flex: 0 0 40px; border-radius: 50%; object-fit: cover; background: radial-gradient(circle at 35% 30%, #e3d3b4, #a48a63 60%, #6c5636); }
+.pill .txt { display: grid; flex: 1; line-height: 1.25; }
+.pill .txt b { color: var(--text); font-size: 15px; }
+.pill .txt small { color: var(--muted); font-size: 13px; font-weight: 500; }
+.order-note { min-height: 1.4em; color: var(--amber-hi); font-size: 14px; margin: -6px 0 12px; }
+.order-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+/* making it */
+.brew-title { font-family: var(--serif); font-size: 21px; margin-bottom: 10px; }
+.brew-steps { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 6px; }
+.brew-steps li { display: flex; align-items: center; gap: 10px; color: var(--faint); font-size: 15px; }
+.brew-steps li::before { content: ""; width: 14px; height: 14px; flex: 0 0 14px; border-radius: 50%; border: 2px solid var(--line-strong); }
+.brew-steps li.now { color: var(--text); font-weight: 700; }
+.brew-steps li.now::before { border-color: var(--amber); background: radial-gradient(circle, var(--amber) 40%, transparent 45%); }
+.brew-steps li.done { color: var(--muted); }
+.brew-steps li.done::before { border-color: var(--leaf); background: var(--leaf); }
+.ready-title { font-family: var(--serif); font-size: 22px; }
+.ready p { color: var(--muted); margin: 6px 0 14px; }
+
+/* ---------- 13. the drink you carry: one element that follows you ---------- */
+.carry {
+  position: absolute; left: 14px; top: 14px; z-index: 2; display: flex; align-items: center; gap: 6px;
+  padding: 4px 6px 4px 4px; border-radius: 16px; background: rgba(18, 12, 9, .72); border: 1px solid var(--line);
+}
+.carry-cup { position: relative; width: 46px; height: 60px; flex: 0 0 46px; }
+.carry-cup .cup { position: absolute; left: 0; bottom: 0; margin: 0; transform: scale(.34); transform-origin: 0 100%; }
+@media (min-width: 700px) {      /* at the quiet table the cup is the round's progress: make it easier to read */
+  #zone-focus .carry-cup { width: 58px; height: 76px; flex-basis: 58px; }
+  #zone-focus .carry-cup .cup { transform: scale(.43); }
+}
+.carry-name { display: grid; line-height: 1.2; max-width: 116px; }
+@media (min-width: 700px) {      /* name over the button keeps the badge clear of the lamp */
+  .carry { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 6px; row-gap: 2px; padding: 5px 8px 5px 5px; }
+  .carry-cup { grid-row: span 2; }
+  .carry .btn-sm { justify-self: start; }      /* stays 44px: tablets are touch screens too */
+}
+.carry-name small { color: var(--muted); font-size: 12px; }
+.carry-name b { font-size: 14px; overflow-wrap: anywhere; }   /* long names wrap instead of being cut */
+.carry .btn-sm { min-height: var(--tap); min-width: var(--tap); padding: 0 12px; }
+@media (max-width: 699.98px) {
+  .scene { padding-top: 10px; }
+  .scene-view { height: 100px; }
+  .spot svg { height: 48px; }
+  .spot-label { font-size: 12.5px; padding: 2px 9px; min-height: 26px; }
+  .spot-label small, .spot-label .sp-long { display: none; }
+  .spot-label .sp-short { display: inline; }
+  .scene-mid { padding: 0 2% 6px; }
+  .scene-fore i { width: 30px; height: 44px; bottom: -24px; }
+  .scene-fore .f2, .scene-fore .f4 { display: none; }
+  .menu-open { grid-template-columns: 1fr; padding: 14px 16px; }
+  .menu-open .btn { justify-self: start; }
+  .carry { left: 10px; top: 10px; padding: 2px; gap: 4px; background: rgba(18, 12, 9, .55); }
+  .carry-cup { width: 38px; height: 50px; flex-basis: 38px; }
+  .carry-cup .cup { transform: scale(.28); }
+  .carry-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .carry .btn-sm { padding: 0; }
+  .carry .done-long { display: none; }
+}
+@media (min-width: 700px) { .carry .done-short { display: none; } }
+@media (min-width: 700px) { .order-panel[data-state="menu"] .cup-stage { top: 86px; } }
+@media (max-width: 699.98px) and (max-height: 760px) { body[data-zone="focus"] .scene { display: none; } }
+body.locked .scene { display: none; }
+
 /* ---------- 10. reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .scene-mid { transform: translateX(calc(var(--pan) * -4%)); }   /* keep the layout, drop the tilt */
 }
 </style>
 </head>
@@ -480,7 +724,8 @@ body.locked #zone-focus { opacity: 1; display: block; }
   <symbol id="i-focus" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.6 2.2M10 2.8h4"/></g></symbol>
   <symbol id="i-ideas" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8.5 12h7M8.5 15.5h5"/></g></symbol>
   <symbol id="i-sound" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></g></symbol>
-  <symbol id="i-lamp" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2v5M5 15a7 7 0 0 1 14 0z"/><path d="M10 18.5a2 2 0 0 0 4 0"/></g></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-lamp"viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2v5M5 15a7 7 0 0 1 14 0z"/><path d="M10 18.5a2 2 0 0 0 4 0"/></g></symbol>
 </svg>
 
 <div id="app">
@@ -500,6 +745,53 @@ body.locked #zone-focus { opacity: 1; display: block; }
   </div>
 </header>
 
+<!-- the room from where you stand: pick a place to walk to. Original SVG art. -->
+<nav class="scene" aria-label="Walk through the café">
+  <div class="scene-view">
+    <div class="scene-back" aria-hidden="true">
+      <span class="s-shelf"></span>
+      <span class="s-lamp" data-for="counter"></span><span class="s-lamp" data-for="focus"></span><span class="s-lamp" data-for="ideas"></span>
+    </div>
+    <div class="scene-floor" aria-hidden="true"></div>
+    <div class="scene-light" aria-hidden="true"></div>
+    <div class="scene-mid">
+      <a class="spot" href="#counter" data-zone-link="counter" data-spot="counter">
+        <svg viewBox="0 0 160 100" aria-hidden="true">
+          <rect x="86" y="6" width="58" height="26" rx="3" fill="#1b211c" stroke="#4a3020" stroke-width="3"/>
+          <path d="M93 14h30M93 20h40M93 26h22" stroke="#cfd8c9" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>
+          <rect x="26" y="30" width="44" height="30" rx="5" fill="#8d8d92"/><rect x="30" y="34" width="36" height="8" rx="2" fill="#5b5b60"/>
+          <circle cx="62" cy="38" r="2.4" fill="#ffb24d"/><rect x="36" y="46" width="10" height="5" rx="1.5" fill="#2b2b2e"/>
+          <rect x="52" y="50" width="9" height="9" rx="2" fill="#efe4d2"/>
+          <path d="M98 42h18l-5 9h-8z" fill="#f2ead8" opacity=".85"/><rect x="99" y="51" width="16" height="9" rx="3" fill="rgba(255,240,220,.35)" stroke="#f2ead8" stroke-width="1.2"/>
+          <rect x="4" y="60" width="152" height="9" rx="3" fill="#7a4f2b"/>
+          <rect x="10" y="69" width="140" height="31" fill="#3b2616"/><path d="M10 78h140M10 88h140" stroke="#2a1a10" stroke-width="2"/>
+        </svg>
+        <span class="spot-label"><span class="sp-long">Counter</span><span class="sp-short">Counter</span> <small data-peek="counter">Sound off</small></span>
+      </a>
+      <a class="spot" href="#focus" data-zone-link="focus" data-spot="focus">
+        <svg viewBox="0 0 160 100" aria-hidden="true">
+          <path d="M28 46h18v30h-4V58H30v42h-4V58" fill="#5e3b20"/><rect x="24" y="54" width="24" height="5" rx="2" fill="#7a4f2b"/>
+          <path d="M132 46h-18v30h4V58h12v42h4V58" fill="#5e3b20"/><rect x="112" y="54" width="24" height="5" rx="2" fill="#7a4f2b"/>
+          <ellipse cx="80" cy="58" rx="42" ry="8" fill="#9b6535"/><rect x="77" y="62" width="6" height="32" fill="#5e3b20"/><ellipse cx="80" cy="96" rx="18" ry="3.5" fill="#3b2616"/>
+          <path d="M60 53l14-3 14 3-14 3z" fill="#f4ead8"/><path d="M74 50v6" stroke="#c9b89a" stroke-width="1"/>
+          <rect x="92" y="45" width="9" height="10" rx="2" fill="rgba(255,240,220,.35)" stroke="#f2ead8" stroke-width="1.2"/>
+        </svg>
+        <span class="spot-label"><span class="sp-long">Quiet Table</span><span class="sp-short">Focus</span> <small data-peek="focus">Ready</small></span>
+      </a>
+      <a class="spot" href="#ideas" data-zone-link="ideas" data-spot="ideas">
+        <svg viewBox="0 0 160 100" aria-hidden="true">
+          <path d="M138 60h14l-3 14h-8z" fill="#e9e0d0"/><path d="M145 60c-1-14-6-22-16-26 6 9 11 17 16 26z" fill="#6f9460"/><path d="M145 60c1-15 7-24 15-28-4 11-9 20-15 28z" fill="#86ab73"/>
+          <rect x="6" y="56" width="128" height="7" rx="2" fill="#9b6535"/><rect x="12" y="63" width="5" height="34" fill="#5e3b20"/><rect x="123" y="63" width="5" height="34" fill="#5e3b20"/>
+          <rect x="22" y="50" width="14" height="6" rx="1" fill="#f4ead8" transform="rotate(-6 29 53)"/><rect x="58" y="50" width="16" height="6" rx="1" fill="#f4ead8" transform="rotate(4 66 53)"/><rect x="96" y="50" width="13" height="6" rx="1" fill="#f4ead8"/>
+          <g fill="#5e3b20"><rect x="24" y="76" width="16" height="4" rx="2"/><rect x="30" y="80" width="4" height="20"/><rect x="62" y="76" width="16" height="4" rx="2"/><rect x="68" y="80" width="4" height="20"/><rect x="100" y="76" width="16" height="4" rx="2"/><rect x="106" y="80" width="4" height="20"/></g>
+        </svg>
+        <span class="spot-label"><span class="sp-long">Community Table</span><span class="sp-short">Ideas</span> <small data-peek="ideas">No notes</small></span>
+      </a>
+    </div>
+    <div class="scene-fore" aria-hidden="true"><i class="f1"></i><i class="f2"></i><i class="f3"></i><i class="f4"></i></div>
+  </div>
+</nav>
+
 <main id="main" class="floor" tabindex="-1">
 
   <!-- ===================== Counter / Chill ===================== -->
@@ -508,32 +800,64 @@ body.locked #zone-focus { opacity: 1; display: block; }
     <div class="zone-head">
       <span class="eyebrow">The Counter · Chill</span>
       <h2 id="h-counter" tabindex="-1">Come on in. Take your time.</h2>
-      <p>Lean on the counter and settle in. When you're ready, take a seat at the quiet table or jot something down at the community table.</p>
+      <p>Order something if you like, or just lean on the counter and settle in. Then take a seat at the quiet table or jot something down at the community table.</p>
+    </div>
+
+    <div class="order" id="order">
+      <div class="menu-open">
+        <div><h3 id="h-order">Today's menu</h3><p>Coffee, matcha, espresso and alcohol-free kava. Ordering is optional and never touches your timer.</p></div>
+        <button class="btn primary" id="menuToggle" type="button" aria-expanded="false" aria-controls="orderPanel">Open the menu</button>
+      </div>
+      <div class="order-panel" id="orderPanel" hidden>
+        <div class="order-grid">
+          <div class="cup-stage">
+            <div class="cup" id="cupPreview" aria-hidden="true"></div>
+            <div class="saucer" aria-hidden="true"></div>
+            <p class="cup-name" id="cupName">Coffee</p>
+            <p class="cup-recipe" id="cupRecipe">Just as it comes</p>
+          </div>
+          <div>
+            <form class="order-form" id="orderForm" aria-labelledby="h-order">
+              <fieldset id="grpBase"><legend>Drink</legend><div class="pills cards" data-opts="base"></div></fieldset>
+              <p class="order-note" id="orderNote" role="status"></p>
+              <fieldset id="grpKava" hidden><legend>Kava mocktail <small>alcohol-free · no kratom</small></legend><div class="pills cards" data-opts="kava"></div></fieldset>
+              <fieldset id="grpMilk"><legend>Milk</legend><div class="pills" data-opts="milk"></div></fieldset>
+              <fieldset id="grpCreamer"><legend>Creamer</legend><div class="pills" data-opts="creamer"></div></fieldset>
+              <fieldset id="grpTop"><legend>Toppings <small>optional, pick any</small></legend><div class="pills" data-opts="top"></div></fieldset>
+              <div class="order-actions">
+                <button class="btn primary big" type="submit" id="placeOrder">Place order</button>
+              </div>
+            </form>
+            <div class="brew" id="brewPanel" hidden>
+              <h4 class="brew-title" id="brewTitle" role="status">Making your drink…</h4>
+              <ol class="brew-steps" id="brewSteps" aria-label="Steps"></ol>
+              <button class="btn" id="brewSkip" type="button">Skip to my drink</button>
+            </div>
+            <div class="ready" id="readyPanel" hidden>
+              <h4 class="ready-title" id="readyTitle" tabindex="-1">Your drink is ready.</h4>
+              <p>It's in your hand now. It comes with you to whichever table you pick.</p>
+              <div class="order-actions">
+                <a class="btn primary" href="#focus" data-zone-link="focus">Take it to the Quiet Table</a>
+                <a class="btn" href="#ideas" data-zone-link="ideas">Take it to the Community Table</a>
+                <button class="btn" id="orderAgain" type="button">Order something else</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="shelves" aria-hidden="true">
-      <div class="cubby"><i class="cup"></i><i class="cup"></i></div>
+      <div class="cubby"><i class="ware"></i><i class="ware"></i></div>
       <div class="cubby"><i class="jar"></i></div>
       <div class="cubby"><i class="leaf"></i></div>
       <div class="cubby"><i class="tin"></i></div>
       <div class="cubby"><i class="jar"></i></div>
       <div class="cubby"><i class="tin"></i></div>
-      <div class="cubby"><i class="cup"></i><i class="cup"></i></div>
+      <div class="cubby"><i class="ware"></i><i class="ware"></i></div>
       <div class="cubby"><i class="leaf"></i></div>
     </div>
 
-    <div class="doorways" role="list" aria-label="Where would you like to sit?">
-      <a class="door" role="listitem" href="#focus" data-zone-link="focus">
-        <span class="door-ico" aria-hidden="true"><svg><use href="#i-focus"/></svg></span>
-        <span><b>Quiet Table</b><small>Lock in with a focus timer</small></span>
-        <span class="door-state" data-peek="focus">Ready</span>
-      </a>
-      <a class="door" role="listitem" href="#ideas" data-zone-link="ideas">
-        <span class="door-ico" aria-hidden="true"><svg><use href="#i-ideas"/></svg></span>
-        <span><b>Community Table</b><small>Jot down an idea worth sharing</small></span>
-        <span class="door-state" data-peek="ideas">No notes</span>
-      </a>
-    </div>
 
     <div class="panel" style="margin-top:16px">
       <h3>Café ambience</h3>
@@ -662,24 +986,13 @@ body.locked #zone-focus { opacity: 1; display: block; }
   </section>
 </main>
 
-<!-- tablet: glimpses of the other two areas -->
-<nav class="peeks" aria-label="Other areas">
-  <a class="door" href="#counter" data-zone-link="counter" data-peek-door="counter">
-    <span class="door-ico" aria-hidden="true"><svg><use href="#i-counter"/></svg></span>
-    <span><b>Counter</b><small>Ambience and a warm welcome</small></span>
-    <span class="door-state" data-peek="counter">Sound off</span>
-  </a>
-  <a class="door" href="#focus" data-zone-link="focus" data-peek-door="focus">
-    <span class="door-ico" aria-hidden="true"><svg><use href="#i-focus"/></svg></span>
-    <span><b>Quiet Table</b><small>Focus timer</small></span>
-    <span class="door-state" data-peek="focus">Ready</span>
-  </a>
-  <a class="door" href="#ideas" data-zone-link="ideas" data-peek-door="ideas">
-    <span class="door-ico" aria-hidden="true"><svg><use href="#i-ideas"/></svg></span>
-    <span><b>Community Table</b><small>Your private notes</small></span>
-    <span class="door-state" data-peek="ideas">No notes</span>
-  </a>
-</nav>
+</div>
+
+<!-- the drink in your hand: JS moves this one element into whichever area you're in -->
+<div class="carry" id="carry" role="group" aria-label="Your drink" hidden>
+  <span class="carry-cup" id="carryCup" aria-hidden="true"></span>
+  <span class="carry-name"><small id="carryLevel">Full</small><b id="carryName">Coffee</b></span>
+  <button class="btn-sm" id="finishDrink" type="button" aria-label="Finish your drink"><span class="done-long">Finished</span><svg class="done-short" aria-hidden="true" width="20" height="20"><use href="#i-check"/></svg></button>
 </div>
 
 <div class="sr-only" id="announcer" role="status" aria-live="polite"></div>
@@ -689,7 +1002,7 @@ body.locked #zone-focus { opacity: 1; display: block; }
 "use strict";
 /* ============================================================
    Pour Over Focus — café logic
-   Modules: storage · zones · timer · audio · notes · keyboard · PWA
+   Modules: storage · zones · timer · audio · notes · counter orders · keyboard · PWA
    The timer is one object (T) with one interval. Zones, lock-in and
    audio never touch it, so moving around the café can't reset or
    duplicate the countdown.
@@ -700,7 +1013,7 @@ const ZONES = ["counter", "focus", "ideas"];
 const reducedMotion = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ---------- storage: private to this browser, never sent anywhere ---------- */
-const KEYS = { timer: "pof.cafe.timer.v1", settings: "pof.cafe.settings.v1", notes: "pof.cafe.notes.v1", prefs: "pof.cafe.prefs.v1" };
+const KEYS = { timer: "pof.cafe.timer.v1", settings: "pof.cafe.settings.v1", notes: "pof.cafe.notes.v1", prefs: "pof.cafe.prefs.v1", drink: "pof.cafe.drink.v1" };
 const store = (() => {
   try {
     const s = window.localStorage, k = "pof.cafe.probe";
@@ -750,7 +1063,10 @@ function goZone(z, { push = true, moveFocus = true } = {}) {
   for (const a of $$(".zone-nav a")) {
     if (a.dataset.zoneLink === z) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   }
-  for (const d of $$("[data-peek-door]")) d.hidden = d.dataset.peekDoor === z;
+  for (const s of $$(".spot")) {
+    if (s.dataset.spot === z) s.setAttribute("aria-current", "location"); else s.removeAttribute("aria-current");
+  }
+  placeCarry();
   if (push && location.hash !== "#" + z) history.pushState(null, "", "#" + z);
   if (moveFocus) {
     const h = $("#h-" + z);
@@ -885,6 +1201,7 @@ function renderTimer() {
   $("#timerChipText").textContent = time + " · " + (T.status === "paused" ? "Paused" : PHASE_NAME[T.phase]);
   const peek = T.status === "idle" ? "Ready · " + time : time + (T.status === "paused" ? " · paused" : " · " + PHASE_NAME[T.phase].toLowerCase());
   for (const el of $$('[data-peek="focus"]')) el.textContent = peek;
+  syncDrinkLevel();
   document.title = T.status === "idle" ? "Pour Over Focus · Café" : time + " · " + PHASE_NAME[T.phase] + " — Pour Over Focus";
 }
 
@@ -1075,6 +1392,326 @@ function flash(btn, label) {
   setTimeout(() => { btn.textContent = old; }, 1800);
 }
 
+/* ---------- the counter: order, watch it made, carry it ----------
+   Ordering is its own little world. Nothing here reads or writes T, so
+   ordering, skipping and carrying a drink around can't start, pause or
+   reset the timer. The brew runs on setTimeout, never on an interval. */
+const BASES = [
+  { id: "coffee",   label: "Coffee",        sub: "Pour-over",        img: "./assets/img/coffee.jpg",   vessel: "mug",     c: "#6b3d1e", tool: "pour",  make: "Brew the coffee",        doing: "Brewing the coffee…",    cafe: true },
+  { id: "matcha",   label: "Matcha",        sub: "Whisked to order", img: "./assets/img/matcha.jpg",   vessel: "mug",     c: "#7f9d47", tool: "whisk", make: "Whisk the matcha",       doing: "Whisking the matcha…",   cafe: true },
+  { id: "espresso", label: "Espresso Shot", sub: "Single, straight", img: "./assets/img/espresso.jpg", vessel: "demi",    c: "#3b2314", tool: "shot",  make: "Pull the espresso shot", doing: "Pulling the shot…",      cafe: false },
+  { id: "kava",     label: "Kava",          sub: "Mocktail bar",     img: "",                          vessel: "tumbler", c: "#b49a72", tool: "stir",  make: "Mix the kava",           doing: "Mixing the kava root with cool water…", cafe: false },
+];
+const MILKS = [
+  { id: "none", label: "None" },
+  { id: "dairy", label: "Dairy", c: "#f4ecdf" },
+  { id: "coconut", label: "Coconut", c: "#fbf8ef" },
+  { id: "almond", label: "Almond", c: "#e6cfae" },
+  { id: "oat", label: "Oat", c: "#e8d09e" },
+];
+const CREAMERS = [
+  { id: "none", label: "None" },
+  { id: "vanilla", label: "Vanilla", c: "#f3e2bb", c2: "#fff6dc" },
+  { id: "caramel", label: "Caramel", c: "#d4903f", c2: "#f2c27a" },
+  { id: "snickerdoodle", label: "Snickerdoodle", c: "#d9b385", c2: "#f4dcb8" },
+  { id: "hazelnut", label: "Hazelnut", c: "#b4845a", c2: "#d9b089" },
+  { id: "sweetcream", label: "Sweet cream", c: "#faf1e1", c2: "#ffffff" },
+];
+/* the kava bar: alcohol-free, kratom-free house mocktails (original names) */
+const KAVA = [
+  { id: "soursop-mint",     label: "Soursop Mint",          sub: "Soursop, fresh mint, lime",         adds: ["soursop", "mint", "lime"] },
+  { id: "lychee-rose",      label: "Lychee Rose Fizz",      sub: "Lychee, rose syrup, sparkling",     adds: ["lychee", "rosesyrup", "sparkling"] },
+  { id: "ube-coconut",      label: "Ube Coconut",           sub: "Ube, coconut cream",                adds: ["ube", "coconutcream"] },
+  { id: "pineapple-ginger", label: "Pineapple Ginger Splash", sub: "Pineapple, ginger, sparkling",    adds: ["pineapple", "ginger", "sparkling"] },
+  { id: "passion-hibiscus", label: "Passionfruit Hibiscus", sub: "Passionfruit, hibiscus tea",        adds: ["passionfruit", "hibiscus"] },
+];
+const KAVA_ADDS = {
+  soursop:      { step: "Pour in soursop",          kind: "layer", c: "#eceedd" },
+  mint:         { step: "Muddle fresh mint",        kind: "bit",   bit: "mint", c: "#5d9a52" },
+  lime:         { step: "Squeeze in lime",          kind: "bit",   bit: "lime", c: "#a8c94a" },
+  lychee:       { step: "Pour in lychee",           kind: "layer", c: "#f2e1dc" },
+  rosesyrup:    { step: "Drizzle in rose syrup",    kind: "layer", c: "#e595ab" },
+  sparkling:    { step: "Top with sparkling water", kind: "fizz",  c: "#e9f3f5" },
+  ube:          { step: "Blend in ube",             kind: "layer", c: "#8a64b3" },
+  coconutcream: { step: "Float coconut cream",      kind: "layer", c: "#f6f1e6" },
+  pineapple:    { step: "Pour in pineapple",        kind: "layer", c: "#f2cf5c" },
+  ginger:       { step: "Grate in fresh ginger",    kind: "bit",   bit: "ginger", c: "#e9cf96" },
+  passionfruit: { step: "Spoon in passionfruit",    kind: "layer", c: "#f0aa35" },
+  hibiscus:     { step: "Pour in hibiscus tea",     kind: "layer", c: "#b8324f" },
+};
+/* toppings and the drinks they go with */
+const TOPPINGS = [
+  { id: "sugar",    label: "Sugar",           for: ["coffee", "matcha", "espresso"] },
+  { id: "honey",    label: "Honey",           for: ["coffee", "matcha", "kava"] },
+  { id: "rose",     label: "Rose petals",     for: ["matcha", "kava"] },
+  { id: "cinnamon", label: "Cinnamon",        for: ["coffee", "matcha"] },
+  { id: "cocoa",    label: "Cocoa",           for: ["coffee", "espresso"] },
+  { id: "coconut",  label: "Toasted coconut", for: ["coffee", "kava"] },
+];
+const byId = (list, id) => list.find(x => x.id === id);
+const lower = s => s.charAt(0).toLowerCase() + s.slice(1);
+
+function sanitizeOrder(o) {
+  if (!o || typeof o !== "object" || !byId(BASES, o.base)) return null;
+  const b = byId(BASES, o.base);
+  const out = { base: b.id, milk: "none", creamer: "none", kava: null, toppings: [] };
+  if (b.cafe) {
+    if (byId(MILKS, o.milk)) out.milk = o.milk;
+    if (byId(CREAMERS, o.creamer)) out.creamer = o.creamer;
+  }
+  if (b.id === "kava") out.kava = byId(KAVA, o.kava) ? o.kava : KAVA[0].id;
+  if (Array.isArray(o.toppings)) for (const t of o.toppings) {
+    const top = byId(TOPPINGS, t);
+    if (top && top.for.includes(b.id) && !out.toppings.includes(t)) out.toppings.push(t);
+  }
+  return out;
+}
+function drinkName(o) {
+  if (o.base === "kava") return byId(KAVA, o.kava).label;
+  const b = byId(BASES, o.base);
+  return o.milk !== "none" ? b.label + " with " + lower(byId(MILKS, o.milk).label) + " milk" : b.label;
+}
+function drinkRecipe(o) {
+  const parts = [];
+  if (o.base === "kava") parts.push("kava, " + lower(byId(KAVA, o.kava).sub));
+  if (o.creamer !== "none") parts.push(lower(byId(CREAMERS, o.creamer).label) + " creamer");
+  for (const t of o.toppings) parts.push(lower(byId(TOPPINGS, t).label));
+  return parts.length ? parts.join(" · ") : "Just as it comes";
+}
+/* the exact steps for this order: only what was picked, in the order it goes in */
+function recipeSteps(o) {
+  const b = byId(BASES, o.base);
+  const steps = [{ label: b.make, doing: b.doing, kind: "layer", c: b.c, w: o.base === "kava" ? 2 : 3, tool: b.tool, crema: o.base === "espresso" }];
+  if (o.base === "kava") for (const a of byId(KAVA, o.kava).adds) {
+    const k = KAVA_ADDS[a];
+    steps.push({ label: k.step, doing: k.step + "…", kind: k.kind, c: k.c, bit: k.bit, w: 1, tool: k.kind === "layer" ? "pour" : k.kind === "fizz" ? "pour" : "drop" });
+  }
+  if (o.milk !== "none") { const m = byId(MILKS, o.milk); steps.push({ label: "Add " + lower(m.label) + " milk", doing: "Adding " + lower(m.label) + " milk…", kind: "layer", c: m.c, w: 1.3, tool: "pour" }); }
+  if (o.creamer !== "none") { const c = byId(CREAMERS, o.creamer); steps.push({ label: "Swirl in " + lower(c.label) + " creamer", doing: "Swirling in " + lower(c.label) + " creamer…", kind: "swirl", c: c.c, c2: c.c2, w: .7, tool: "pour" }); }
+  for (const t of o.toppings) {
+    const top = byId(TOPPINGS, t);
+    steps.push({ label: "Top with " + lower(top.label), doing: "Adding " + lower(top.label) + "…", kind: "bit", bit: t, c: t === "honey" ? "#e8a52a" : "#d9cdb8", w: 0, tool: t === "honey" ? "drizzle" : "sprinkle" });
+  }
+  return steps;
+}
+/* draw the drink in its glass. staged: everything starts empty and each
+   step's parts carry data-step, so the brew can switch them on one by one */
+function renderCup(el, o, { staged = false } = {}) {
+  const b = byId(BASES, o.base), steps = recipeSteps(o);
+  el.dataset.vessel = b.vessel;
+  const glass = document.createElement("div"); glass.className = "glass";
+  const liquid = document.createElement("div"); liquid.className = "liquid";
+  const surface = document.createElement("div"); surface.className = "surface";
+  const totalW = steps.reduce((s, x) => s + (x.kind === "layer" || x.kind === "swirl" ? x.w : 0), 0) || 1;
+  let bitN = 0;
+  steps.forEach((s, i) => {
+    const on = staged ? "" : " on";
+    if (s.kind === "layer" || s.kind === "swirl") {
+      const l = document.createElement("div");
+      l.className = "layer" + (s.kind === "swirl" ? " swirl" : "") + (s.crema ? " crema" : "") + on;
+      l.style.setProperty("--c", s.c); if (s.c2) l.style.setProperty("--c2", s.c2);
+      l.style.setProperty("--h", (100 * s.w / totalW).toFixed(2) + "%");
+      l.dataset.step = i; liquid.append(l);
+    } else if (s.kind === "fizz") {
+      const f = document.createElement("div"); f.className = "fizz" + on; f.dataset.step = i;
+      for (let k = 0; k < 7; k++) { const bub = document.createElement("b"); bub.style.left = (8 + k * 13) + "%"; bub.style.animationDelay = (k * 0.37).toFixed(2) + "s"; f.append(bub); }
+      liquid.append(f);
+    } else {
+      const n = s.bit === "lime" ? 1 : s.bit === "honey" ? 2 : s.bit === "mint" ? 3 : 6;
+      for (let k = 0; k < n; k++) {
+        const p = document.createElement("i"); p.className = "bit " + s.bit + on; p.dataset.step = i;
+        p.style.left = ((k * 37 + bitN * 23) % 78 + 4) + "%";
+        p.style.transitionDelay = (k * 0.06).toFixed(2) + "s";
+        surface.append(p);
+      }
+      bitN++;
+    }
+  });
+  glass.append(liquid, surface);
+  const handle = document.createElement("div"); handle.className = "handle";
+  const tool = document.createElement("div"); tool.className = "tool";
+  tool.append(...["t-body", "t-stream"].map(c => { const i = document.createElement("i"); i.className = c; return i; }));
+  el.replaceChildren(glass, handle, tool);
+}
+
+let order = { base: "coffee", milk: "none", creamer: "none", kava: null, toppings: [] };
+/* the drink in hand: the order, plus `fresh` — true from the moment it's handed
+   over until a focus round is under way. It only decides whether a drink
+   bought during a break starts full; how full it is always comes from T. */
+function sanitizeCarried(o) {
+  const d = sanitizeOrder(o);
+  if (d) d.fresh = !!(o && o.fresh === true);
+  return d;
+}
+let carried = sanitizeCarried(load(KEYS.drink, null));
+const brew = { state: "menu", steps: [], i: -1, timer: 0, order: null };   // menu | brewing | ready
+
+function pill(type, group, value, label, sub, img) {
+  const l = document.createElement("label"); l.className = "pill";
+  const inp = document.createElement("input"); inp.type = type; inp.name = group; inp.value = value;
+  const span = document.createElement("span");
+  if (sub !== undefined) {
+    if (img !== undefined) {
+      if (img) { const im = document.createElement("img"); im.className = "thumb"; im.src = img; im.alt = ""; im.loading = "lazy"; im.width = im.height = 40; span.append(im); }
+      else { const th = document.createElement("i"); th.className = "thumb"; th.setAttribute("aria-hidden", "true"); span.append(th); }
+    }
+    const t = document.createElement("span"); t.className = "txt";
+    const bb = document.createElement("b"); bb.textContent = label;
+    const sm = document.createElement("small"); sm.textContent = sub;
+    t.append(bb, sm); span.append(t);
+  } else span.textContent = label;
+  l.append(inp, span);
+  return l;
+}
+function buildMenu() {
+  const box = g => $('[data-opts="' + g + '"]');
+  box("base").replaceChildren(...BASES.map(b => pill("radio", "base", b.id, b.label, b.sub, b.img)));
+  box("kava").replaceChildren(...KAVA.map(k => pill("radio", "kava", k.id, k.label, k.sub)));
+  box("milk").replaceChildren(...MILKS.map(m => pill("radio", "milk", m.id, m.label)));
+  box("creamer").replaceChildren(...CREAMERS.map(c => pill("radio", "creamer", c.id, c.label)));
+  box("top").replaceChildren(...TOPPINGS.map(t => pill("checkbox", "top", t.id, t.label)));
+}
+function renderMenu() {
+  const b = byId(BASES, order.base);
+  $("#grpMilk").hidden = $("#grpCreamer").hidden = !b.cafe;
+  $("#grpKava").hidden = order.base !== "kava";
+  for (const inp of $$("#orderForm input")) {
+    const g = inp.name;
+    if (g === "top") {
+      const ok = byId(TOPPINGS, inp.value).for.includes(order.base);
+      inp.closest(".pill").hidden = !ok;
+      inp.checked = ok && order.toppings.includes(inp.value);
+    } else inp.checked = (g === "base" ? order.base : g === "kava" ? order.kava : order[g]) === inp.value;
+  }
+  renderCup($("#cupPreview"), order);
+  $("#cupName").textContent = drinkName(order);
+  $("#cupRecipe").textContent = drinkRecipe(order);
+}
+/* switching drinks drops whatever the new one can't have, and says so */
+function setBase(id) {
+  const was = order, cleared = [];
+  const next = sanitizeOrder(Object.assign({}, was, { base: id, kava: was.kava }));
+  if (was.milk !== "none" && next.milk === "none") cleared.push(lower(byId(MILKS, was.milk).label) + " milk");
+  if (was.creamer !== "none" && next.creamer === "none") cleared.push(lower(byId(CREAMERS, was.creamer).label) + " creamer");
+  for (const t of was.toppings) if (!next.toppings.includes(t)) cleared.push(lower(byId(TOPPINGS, t).label));
+  order = next;
+  $("#orderNote").textContent = cleared.length ? "Took off " + cleared.join(", ") + ": not offered with " + lower(byId(BASES, id).label) + "." : "";
+}
+function onMenuChange(e) {
+  const inp = e.target, g = inp.name;
+  if (g === "base") setBase(inp.value);
+  else if (g === "top") {
+    order.toppings = order.toppings.filter(t => t !== inp.value);
+    if (inp.checked) order.toppings.push(inp.value);           // keeps the order they were picked in
+    $("#orderNote").textContent = "";
+  } else { order[g] = inp.value; $("#orderNote").textContent = ""; }
+  renderMenu();
+}
+function setMenuOpen(open) {
+  $("#orderPanel").hidden = !open;
+  $("#menuToggle").setAttribute("aria-expanded", String(open));
+  $("#menuToggle").textContent = open ? "Close the menu" : "Open the menu";
+  if (open) { renderMenu(); showOrderStep(brew.state); }
+}
+function showOrderStep(state) {
+  brew.state = state;
+  $("#orderPanel").dataset.state = state;
+  $("#orderForm").hidden = state !== "menu";
+  $("#brewPanel").hidden = state !== "brewing";
+  $("#readyPanel").hidden = state !== "ready";
+}
+function brewStepMs(i) { return reducedMotion() ? 900 : (i === 0 ? 2400 : 1500); }
+function placeOrder() {
+  brew.order = sanitizeOrder(order);
+  brew.steps = recipeSteps(brew.order);
+  brew.i = -1;
+  renderCup($("#cupPreview"), brew.order, { staged: true });
+  $("#brewSteps").replaceChildren(...brew.steps.map(s => { const li = document.createElement("li"); li.textContent = s.label; return li; }));
+  showOrderStep("brewing");
+  $("#brewSkip").focus({ preventScroll: true });
+  $(".cup-stage").scrollIntoView({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" });
+  nextBrewStep();
+}
+function nextBrewStep() {
+  clearTimeout(brew.timer);
+  brew.i++;
+  if (brew.i >= brew.steps.length) { finishBrew(false); return; }
+  const s = brew.steps[brew.i], cup = $("#cupPreview");
+  for (const el of $$('[data-step="' + brew.i + '"]', cup)) el.classList.add("on");
+  const tool = $(".tool", cup); tool.dataset.tool = s.tool; tool.style.setProperty("--tc", s.c);
+  $$("#brewSteps li").forEach((li, k) => { li.className = k < brew.i ? "done" : k === brew.i ? "now" : ""; });
+  $("#brewTitle").textContent = s.doing;
+  brew.timer = setTimeout(nextBrewStep, brewStepMs(brew.i));
+}
+function finishBrew(skipped) {
+  clearTimeout(brew.timer); brew.timer = 0;
+  if (brew.state !== "brewing") return;
+  const cup = $("#cupPreview");
+  for (const el of $$("[data-step]", cup)) el.classList.add("on");
+  $(".tool", cup).dataset.tool = "";
+  $$("#brewSteps li").forEach(li => { li.className = "done"; });
+  carried = Object.assign({}, brew.order, { fresh: true });
+  if (!save(KEYS.drink, carried)) { /* still carried for this visit */ }
+  renderCarry();
+  showOrderStep("ready");
+  const name = drinkName(carried);
+  $("#readyTitle").textContent = "Your " + name + " is ready.";
+  if (!$("#orderPanel").hidden && document.activeElement && (document.activeElement === $("#brewSkip") || document.activeElement === document.body)) $("#readyTitle").focus({ preventScroll: true });
+  announce((skipped ? "Skipped ahead. " : "") + "Your " + name + " is ready. It's in your hand.");
+}
+function orderAgain() {
+  showOrderStep("menu"); renderMenu();
+  $('#orderForm input[name="base"]:checked').focus();
+}
+/* the drink in your hand sits on the table of whichever area you're in */
+function renderCarry() {
+  const c = $("#carry");
+  c.hidden = !carried;
+  if (!carried) return;
+  const holder = document.createElement("div"); holder.className = "cup";
+  renderCup(holder, carried);
+  $("#carryCup").replaceChildren(holder);
+  const name = drinkName(carried);
+  $("#carryName").textContent = name;
+  $("#finishDrink").setAttribute("aria-label", "Finish your " + name);
+  placeCarry();
+  c.dataset.levelKey = "";          // a new drink: rewrite its label
+  syncDrinkLevel();
+}
+/* how full the cup is, read straight off the timer — no clock of its own.
+   Focus: full at the start, draining with the countdown, frozen while paused.
+   Break: empty, unless this drink was handed over during the break. */
+function drinkLevel() {
+  if (T.phase === "focus") return Math.max(0, Math.min(1, remaining() / Math.max(1, lengthMs("focus"))));
+  return carried && carried.fresh ? 1 : 0;
+}
+function syncDrinkLevel() {
+  if (!carried) return;
+  if (carried.fresh && T.phase === "focus" && T.status !== "idle") { carried.fresh = false; save(KEYS.drink, carried); }
+  const lvl = drinkLevel(), pct = Math.round(lvl * 100);
+  const cup = $("#carryCup .cup");
+  if (cup) { cup.style.setProperty("--level", lvl.toFixed(4)); cup.classList.toggle("empty", lvl < 0.02); }
+  const c = $("#carry");
+  const key = pct + (T.phase === "focus" ? "" : "b");       // the same 0% reads differently in a break
+  if (c.dataset.levelKey === key) return;
+  c.dataset.levelKey = key; c.dataset.level = String(pct);
+  const state = pct >= 100 ? "Full" : pct <= 0 ? (T.phase === "focus" ? "Empty" : "Empty · refills next round") : pct + "% left";
+  $("#carryLevel").textContent = state;
+  c.setAttribute("aria-label", "In your hand: " + drinkName(carried) + ", " + state.toLowerCase());
+}
+function placeCarry() {
+  const c = $("#carry"), sec = $("#zone-" + zone);
+  if (sec && c.parentElement !== sec) sec.prepend(c);
+}
+function finishDrink() {
+  const name = carried ? drinkName(carried) : "drink";
+  carried = null;
+  if (store) try { store.removeItem(KEYS.drink); } catch (e) {}
+  renderCarry();
+  announce("Finished your " + name + ".");
+  $("#h-" + zone).focus({ preventScroll: true });
+}
+
 /* ---------- lock-in ---------- */
 function setLock(on) {
   locked = !!on;
@@ -1170,6 +1807,14 @@ function wire() {
     announce("All notes cleared.");
   });
 
+  buildMenu();
+  $("#menuToggle").addEventListener("click", () => setMenuOpen($("#orderPanel").hidden));
+  $("#orderForm").addEventListener("change", onMenuChange);
+  $("#orderForm").addEventListener("submit", e => { e.preventDefault(); placeOrder(); });
+  $("#brewSkip").addEventListener("click", () => finishBrew(true));
+  $("#orderAgain").addEventListener("click", orderAgain);
+  $("#finishDrink").addEventListener("click", finishDrink);
+
   document.addEventListener("keydown", e => {
     if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === "Escape" && locked) { e.preventDefault(); setLock(false); return; }
@@ -1183,6 +1828,7 @@ function wire() {
   window.addEventListener("storage", e => {      // another tab changed the timer or notes
     if (e.key === KEYS.notes) { notes = sanitizeNotes(load(KEYS.notes, [])); renderNotes(); }
     if (e.key === KEYS.timer) { T = sanitizeTimer(load(KEYS.timer, null)); ensureTicking(); renderTimer(); }
+    if (e.key === KEYS.drink) { carried = sanitizeCarried(load(KEYS.drink, null)); renderCarry(); }
   });
 }
 
@@ -1211,6 +1857,7 @@ function registerServiceWorker() {
   renderTimer(); renderAmbience(); renderNotify(); renderNotes();
   $("#storageNotice").hidden = notesPersist;
   goZone(zoneFromHash() || "counter", { push: false, moveFocus: false });
+  renderCarry();
   registerServiceWorker();
 })();
 </script>

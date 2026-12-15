@@ -9,7 +9,7 @@
      never pinned in the cache for the life of a version
    Bump VERSION to invalidate old caches after an update.
    ============================================================ */
-const VERSION = "pour-over-focus-v14";
+const VERSION = "pour-over-focus-v15";
 const SHELL = "./index.html";          // last-resort offline fallback
 // the app calls "api/…" relative to its own folder, so on a project subpath
 // (https://user.github.io/pour-over-focus/) the API lives under that subpath too
