@@ -9,14 +9,19 @@
      never pinned in the cache for the life of a version
    Bump VERSION to invalidate old caches after an update.
    ============================================================ */
-const VERSION = "pour-over-focus-v12";
+const VERSION = "pour-over-focus-v14";
 const SHELL = "./index.html";          // last-resort offline fallback
 // the app calls "api/…" relative to its own folder, so on a project subpath
 // (https://user.github.io/pour-over-focus/) the API lives under that subpath too
 const API_PATH = new URL("./api/", self.location.href).pathname;
+// local-only material: reference footage, test reports, tooling. These are
+// never deployed, and the worker never stores them even when served locally.
+const PRIVATE_PATHS = ["./assets/videos/", "./assets/docs/", "./tests/", "./server/", "./tools/", "./docs/", "./logs/"]
+  .map((p) => new URL(p, self.location.href).pathname);
 const PRECACHE = [
   "./",
   "./index.html",
+  "./classic.html",
   "./pomodoro.html",
   "./manifest.webmanifest",
   "./assets/icons/icon-192.png",
@@ -96,6 +101,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;                                 // no external deps anyway
   if (url.pathname.startsWith(API_PATH)) return;                                   // never cache a live API or SSE stream
+  if (PRIVATE_PATHS.some((p) => url.pathname.startsWith(p))) return;               // reference media, reports, tooling
   if (url.pathname === new URL("./sw.js", self.location.href).pathname) return;    // let the browser handle its own update checks
 
   // Navigations: network-first so edits appear instantly; on network failure

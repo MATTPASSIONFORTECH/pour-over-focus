@@ -1,7 +1,7 @@
 name: Deploy to GitHub Pages
 
 # Publishes the app to https://<owner>.github.io/<repo>/ on every push to main.
-# Only the app shell is staged into _site — README, docs and workflows stay off
+# Only the app shell is staged into _site — README, docs (incl. assets/docs) and workflows stay off
 # the published site. All app paths are relative, so a project subpath works.
 
 on:
@@ -28,8 +28,11 @@ jobs:
       - name: Stage the app shell
         run: |
           mkdir -p _site
-          cp index.html pomodoro.html sw.js manifest.webmanifest 404.html _site/
-          cp -R assets _site/assets
+          cp index.html classic.html pomodoro.html sw.js manifest.webmanifest 404.html _site/
+          # allowlist: only the folders the pages use. Reference footage
+          # (assets/videos), test docs (assets/docs) and unused audio stay off the site.
+          mkdir -p _site/assets
+          cp -R assets/icons assets/splash assets/img _site/assets/
           touch _site/.nojekyll
 
       - name: Configure Pages

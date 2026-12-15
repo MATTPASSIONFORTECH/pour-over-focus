@@ -1,7 +1,7 @@
 {
   "name": "Pour Over Focus — Gamified Pomodoro",
   "short_name": "Pour Focus",
-  "description": "A cozy, gamified coffee-shop Pomodoro timer: order a drink, focus, earn cash, and unlock café themes.",
+  "description": "A quiet café in your browser: chill at the counter, lock in at the quiet table with a Pomodoro timer, and jot down ideas at the community table.",
   "lang": "en",
   "dir": "ltr",
   "id": "./",
@@ -9,8 +9,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f6ead3",
-  "theme_color": "#7c9d6b",
+  "background_color": "#1d1410",
+  "theme_color": "#1d1410",
   "categories": [
     "productivity",
     "lifestyle"
@@ -39,6 +39,18 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Quiet Table (focus timer)",
+      "short_name": "Focus",
+      "url": "./#focus"
+    },
+    {
+      "name": "Community Table (ideas)",
+      "short_name": "Ideas",
+      "url": "./#ideas"
     }
   ]
 }
