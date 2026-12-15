@@ -9,8 +9,11 @@
      never pinned in the cache for the life of a version
    Bump VERSION to invalidate old caches after an update.
    ============================================================ */
-const VERSION = "pour-over-focus-v11";
+const VERSION = "pour-over-focus-v12";
 const SHELL = "./index.html";          // last-resort offline fallback
+// the app calls "api/…" relative to its own folder, so on a project subpath
+// (https://user.github.io/pour-over-focus/) the API lives under that subpath too
+const API_PATH = new URL("./api/", self.location.href).pathname;
 const PRECACHE = [
   "./",
   "./index.html",
@@ -92,7 +95,7 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;                                 // no external deps anyway
-  if (url.pathname.startsWith("/api/")) return;                                    // never cache a live API or SSE stream
+  if (url.pathname.startsWith(API_PATH)) return;                                   // never cache a live API or SSE stream
   if (url.pathname === new URL("./sw.js", self.location.href).pathname) return;    // let the browser handle its own update checks
 
   // Navigations: network-first so edits appear instantly; on network failure

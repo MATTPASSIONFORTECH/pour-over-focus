@@ -270,11 +270,15 @@ footer{display:flex;flex-direction:column;gap:14px;align-items:center;text-align
 /* ============================================================
    Tiny timer core — everything else is markup & CSS.
    ============================================================ */
+const css = name => +getComputedStyle(document.documentElement).getPropertyValue(name);
 const MODES = {                                  // minutes per mode (from CSS vars)
-  focus:{min:+getComputedStyle(document.documentElement).getPropertyValue('--focus-min'), next:'short', label:'Focus'},
-  short:{min:+getComputedStyle(document.documentElement).getPropertyValue('--short-min'),next:'long',  label:'Short Break'},
-  long: {min:+getComputedStyle(document.documentElement).getPropertyValue('--long-min'), next:'focus', label:'Long Break'}
+  focus:{min:css('--focus-min'), label:'Focus'},
+  short:{min:css('--short-min'), label:'Short Break'},
+  long: {min:css('--long-min'),  label:'Long Break'}
 };
+/* focus → short break, ×4, then a long break; every break returns to focus.
+   Call after `cycle` has counted the focus round just finished. */
+const nextMode = () => mode !== 'focus' ? 'focus' : (cycle === 0 ? 'long' : 'short');
 const $ = id => document.getElementById(id);
 const ring = $('progress');
 const CIRC = 2 * Math.PI * 90;                   // ring circumference (r=90)
@@ -304,7 +308,7 @@ function finish(){                               // cycle ends → auto-advance 
   setTimeout(()=>$('dial').classList.remove('ringing'), 2500);
   beep();
   if(mode==='focus'){ cycle=(cycle+1)%4; markDots(); }   // 4 focus rounds → long break
-  switchMode(MODES[mode].next);
+  switchMode(nextMode());
   $('toggle').textContent='Start';
 }
 function switchMode(m){ mode=m; total=MODES[m].min*60; left=total; pause();
@@ -318,8 +322,12 @@ function markDots(){                             // fill one dot per completed f
   [...$('sessions').children].forEach((d,i)=>d.classList.toggle('filled', i<cycle));
   $('sessions').setAttribute('aria-label', cycle+' of 4 focus sessions completed');
 }
+let audio=null;                                  // one shared context: browsers cap how many can exist
 function beep(){                                 // two-tone chime, no assets needed
-  const c=new (window.AudioContext||window.webkitAudioContext)();
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC) return;
+  const c=audio||(audio=new AC());
+  if(c.state==='suspended') c.resume();
   [0,180].forEach((d,i)=>{ const o=c.createOscillator(), g=c.createGain();
     o.frequency.value=i?880:660; o.type='sine';
     g.gain.setValueAtTime(.001,c.currentTime+d); g.gain.exponentialRampToValueAtTime(.3,c.currentTime+d+.02);
@@ -331,7 +339,22 @@ function beep(){                                 // two-tone chime, no assets ne
    The "Permanent Download" — save this page as a standalone app.
    ============================================================ */
 $('download').addEventListener('click', ()=>{
-  const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;  // full source
+  // serialize a fresh copy, not the live state (running clock, active tab, dots…)
+  const doc = document.documentElement.cloneNode(true);
+  doc.querySelectorAll('.tab').forEach(t=>{
+    const on = t.dataset.mode==='focus';
+    t.classList.toggle('active',on); t.setAttribute('aria-selected',on);
+  });
+  doc.querySelectorAll('.dot').forEach(d=>d.classList.remove('filled'));
+  doc.querySelector('#sessions').setAttribute('aria-label','0 of 4 focus sessions completed');
+  doc.querySelector('#dial').classList.remove('ringing');
+  doc.querySelector('#progress').removeAttribute('style');
+  doc.querySelector('#toggle').textContent='Start';
+  doc.querySelector('#time').textContent=fmt(MODES.focus.min*60);
+  doc.querySelector('#phase').textContent='Ready';
+  doc.querySelector('#toast').classList.remove('show');
+  doc.querySelector('title').textContent='Glass Timer · Minimalist Pomodoro';
+  const html = '<!DOCTYPE html>\n' + doc.outerHTML;  // full source
   const blob = new Blob([html], {type:'text/html;charset=utf-8'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -345,7 +368,7 @@ $('download').addEventListener('click', ()=>{
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>switchMode(t.dataset.mode)));
 $('toggle').addEventListener('click',()=> running?pause():start());
 $('reset').addEventListener('click',()=>{ left=total; pause(); });
-$('skip').addEventListener('click',()=>{ if(mode==='focus'){ cycle=(cycle+1)%4; markDots(); } switchMode(MODES[mode].next); });
+$('skip').addEventListener('click',()=>{ if(mode==='focus'){ cycle=(cycle+1)%4; markDots(); } switchMode(nextMode()); });
 render();
 </script>
 </body>

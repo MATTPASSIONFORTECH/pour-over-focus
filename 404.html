@@ -42,11 +42,22 @@
     <div class="cup">☕</div>
     <h1>Nothing brewing at this address</h1>
     <p>The page <code id="path">you asked for</code> isn't on the menu. It may have moved, or the link has a typo.</p>
-    <a class="home" href="./">Back to the café</a>
+    <a class="home" id="home" href="/">Back to the café</a>
   </main>
   <script>
     // show the requested path, safely (textContent, never innerHTML)
     try { document.getElementById("path").textContent = location.pathname; } catch (e) {}
+    // GitHub Pages serves this page for any missing URL at any depth, so "./"
+    // would point at another missing folder. Find the app's real home instead:
+    // a project site lives under its first path segment, a user site at "/".
+    (function () {
+      var seg = location.pathname.split("/").filter(Boolean)[0];
+      if (!seg || !window.fetch) return;
+      var base = "/" + seg + "/";
+      fetch(base + "manifest.webmanifest", { method: "HEAD", cache: "no-store" })
+        .then(function (r) { if (r.ok) document.getElementById("home").href = base; })
+        .catch(function () {});
+    })();
   </script>
 </body>
 </html>

@@ -1417,7 +1417,7 @@ body.welcome-playing{overflow:hidden}
               <div class="cup-saucer"></div>
             </div>
             <div class="brew-side">
-              <div class="brew-count" id="brewCount">0:20</div>
+              <div class="brew-count" id="brewCount">00:20</div>
               <div class="brew-stage" id="brewStage">Brewing…</div>
               <div class="brew-bar"><i id="brewBarFill"></i></div>
             </div>
@@ -1710,14 +1710,38 @@ function loadState() {
       lsDel(LEGACY_LS_KEY);
     }
     if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
-    const saved = JSON.parse(raw);
+    return sanitizeState(JSON.parse(raw));
+  } catch (e) {
+    return JSON.parse(JSON.stringify(DEFAULT_STATE));
+  }
+}
+/* merge a saved/imported object with the defaults and coerce every field to the
+   type the app expects. One damaged field (a string balance, a null section,
+   an object where a list belongs) falls back to its default on its own instead
+   of throwing and wiping the whole save. Throws only if `saved` isn't an object. */
+function sanitizeState(saved) {
+    if (!saved || typeof saved !== "object" || Array.isArray(saved)) throw new Error("not a save object");
+    const obj = v => (v && typeof v === "object" && !Array.isArray(v)) ? v : {};
+    const num = v => { const n = typeof v === "string" && v.trim() !== "" ? Number(v) : v; return typeof n === "number" && Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0; };
+    const ids = v => Array.isArray(v) ? v.filter(x => typeof x === "string") : [];
     const merged = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), saved);
+    ["balance", "totalEarned", "totalRounds", "sessionsCompleted", "brews"].forEach(k => { merged[k] = num(merged[k]); });
+    merged.owned = ids(merged.owned);
+    merged.achievements = ids(merged.achievements);
+    merged.ambOn = merged.ambOn === true;
+    merged.soundOn = merged.soundOn !== false;
+    merged.notifOn = merged.notifOn !== false;
+    merged.selected = obj(merged.selected);
+    merged.experience = obj(merged.experience);
+    merged.settings = obj(merged.settings);
+    merged.streak = obj(merged.streak);
+    merged.player = obj(merged.player);
     // sanitize keys: shop tabs are skins/fonts/bgs, state keys are skin/font/bg,
     // and settings/streak must never lose their defaults (schema safety)
     merged.selected = {
-      skin: merged.selected.skin || DEFAULT_STATE.selected.skin,
-      font: merged.selected.font || DEFAULT_STATE.selected.font,
-      bg: merged.selected.bg || DEFAULT_STATE.selected.bg,
+      skin: typeof merged.selected.skin === "string" && merged.selected.skin ? merged.selected.skin : DEFAULT_STATE.selected.skin,
+      font: typeof merged.selected.font === "string" && merged.selected.font ? merged.selected.font : DEFAULT_STATE.selected.font,
+      bg: typeof merged.selected.bg === "string" && merged.selected.bg ? merged.selected.bg : DEFAULT_STATE.selected.bg,
     };
     merged.experience = {
       mode: merged.experience && merged.experience.mode === "classic" ? "classic" : "shop",
@@ -1728,7 +1752,8 @@ function loadState() {
       short: clampInt(merged.settings.short, 1, 60, DEFAULT_STATE.settings.short),
       long: clampInt(merged.settings.long, 5, 90, DEFAULT_STATE.settings.long),
       rounds: clampInt(merged.settings.rounds, 1, 12, DEFAULT_STATE.settings.rounds),
-      category: merged.settings.category || DEFAULT_STATE.settings.category,
+      category: typeof merged.settings.category === "string" && merged.settings.category.trim()
+        ? merged.settings.category.slice(0, 40) : DEFAULT_STATE.settings.category,
       brewTime: clampInt(merged.settings.brewTime, 5, 120, DEFAULT_STATE.settings.brewTime),
     };
     merged.streak = {
@@ -1740,11 +1765,7 @@ function loadState() {
       name: typeof merged.player.name === "string" ? merged.player.name.slice(0, 24) : "",
     };
     merged.equippedAnim = typeof merged.equippedAnim === "string" ? merged.equippedAnim : "";
-    merged.brews = typeof merged.brews === "number" && merged.brews >= 0 ? merged.brews : 0;
     return merged;
-  } catch (e) {
-    return JSON.parse(JSON.stringify(DEFAULT_STATE));
-  }
 }
 function saveState() {
   lsSet(LS_KEY, JSON.stringify(S));
@@ -1966,7 +1987,7 @@ function summarizeOrder() {
   const drink = ORDER_OPTIONS.drink.find(o => o.id === order.drink).label;
   const milk = ORDER_OPTIONS.milk.find(o => o.id === order.milk).label;
   const creamer = ORDER_OPTIONS.creamer.find(o => o.id === order.creamer).label;
-  let sentence = "You ordered a " + drink;
+  let sentence = "You ordered " + (/^[aeiou]/i.test(drink) ? "an " : "a ") + drink;
   sentence += milk === "No Milk" ? " with no milk" : " with " + milk;
   if (creamer !== "No Creamer") sentence += ", " + creamer + " Creamer";
   if (order.toppings.length) {
@@ -2436,6 +2457,7 @@ function startBrew() {
   brew.dur = clampInt(S.settings.brewTime, 5, 120, 20);
   brew.remaining = brew.dur;
   brew.endTime = Date.now() + brew.dur * 1000;
+  brew.lastTick = Date.now();
   const w = $("#brewWidget");
   w.classList.remove("hidden", "done", "paused");
   syncBrewPhotos();
@@ -2457,6 +2479,7 @@ function pauseBrew() {
 function resumeBrew() {
   if (!brew.active || brew.done) return;
   brew.endTime = Date.now() + brew.remaining * 1000;
+  brew.lastTick = Date.now();
   clearInterval(brew.timer);
   brew.timer = setInterval(tickBrew, 250);
   brew.paused = false;
@@ -2472,7 +2495,13 @@ function resetBrew() {
 
 function tickBrew() {
   if (!brew.active || brew.done) return;
-  if ($$(".overlay:not(.hidden)").length) return;   // hold while a modal is open
+  const now = Date.now();
+  const last = brew.lastTick || now;
+  brew.lastTick = now;
+  if ($$(".overlay:not(.hidden)").length) {          // hold while a modal is open:
+    brew.endTime += now - last;                       // push the deadline back by the time spent there
+    return;
+  }
   const rem = Math.max(0, (brew.endTime - Date.now()) / 1000);
   brew.remaining = rem;
   const progress = Math.min(1, 1 - rem / brew.dur);
@@ -2522,11 +2551,11 @@ function completeBrew() {
   w.classList.remove("paused");
   w.classList.add("done");
   $("#brewStage").textContent = "Your order is ready! ☕";
-  $("#brewCount").textContent = "0:00";
+  $("#brewCount").textContent = "00:00";
   $("#brewBarFill").style.width = "100%";
   paintBrewPhoto();   // selected photo reaches full fill
   cin.ding();
-  setTimeout(startSessionFlow, 900);   // let the "ready" moment land, then go
+  setTimeout(() => startSessionFlow(false), 900);   // let the "ready" moment land, then go
 }
 
 /* the ☕ Start Now button: skip any remaining countdown and start right away */
@@ -2540,14 +2569,16 @@ function brewAndStart() {
     $("#brewBarFill").style.width = "100%";
     paintBrewPhoto();
   }
-  startSessionFlow();
+  startSessionFlow(true);
 }
 
 /* common session kickoff: order is fully set, then the cinematic finish moment */
-function startSessionFlow() {
+function startSessionFlow(fromClick) {
   if (flowStarted) return;
   flowStarted = true;
-  ensureNotifications();      // ask for notification permission on this user gesture
+  // browsers only allow the permission prompt inside a click handler; when the
+  // countdown finishes on its own, the 🔔 button remains the way to opt in
+  if (fromClick) ensureNotifications();
   readSettings();
   S.brews = (S.brews || 0) + 1;
   saveState();
@@ -2891,7 +2922,8 @@ let pipWindow = null;
 function syncPipState() {
   if (!pipWindow || pipWindow.closed) {
     pipWindow = null;
-    $("#pipBtn")?.classList.remove("active");
+    const btn = $("#pipBtn");
+    if (btn) { btn.classList.remove("active"); btn.textContent = "⧉"; }
     return;
   }
   const state = {
@@ -2943,9 +2975,10 @@ async function toggleDocumentPictureInPicture() {
 
 function wirePipControls(win) {
   const sourceStyles = [...document.querySelectorAll("style")].map(style => style.outerHTML).join("");
-  const sourceTheme = document.documentElement.getAttribute("data-skin") || "";
-  const sourceFont = document.documentElement.getAttribute("data-font") || "";
-  const sourceBg = document.documentElement.getAttribute("data-bg") || "";
+  // the theme attributes live on <body> (see applyTheme)
+  const sourceTheme = document.body.dataset.skin || "";
+  const sourceFont = document.body.dataset.font || "";
+  const sourceBg = document.body.dataset.bg || "";
   win.document.head.innerHTML = `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pour Over Focus · Timer</title>${sourceStyles}`;
   win.document.documentElement.setAttribute("data-skin", sourceTheme);
   win.document.documentElement.setAttribute("data-font", sourceFont);
@@ -2984,7 +3017,11 @@ function wirePipControls(win) {
   });
   win.document.querySelector("[data-pip-end]").addEventListener("click", () => { endSession(); syncPipState(); });
   win.document.querySelector("[data-pip-skip]").addEventListener("click", () => { skipBreak(); syncPipState(); });
-  win.addEventListener("pagehide", () => { pipWindow = null; $("#pipBtn")?.classList.remove("active"); });
+  win.addEventListener("pagehide", () => {
+    pipWindow = null;
+    const btn = $("#pipBtn");
+    if (btn) { btn.classList.remove("active"); btn.textContent = "⧉"; }
+  });
   renderPipState({ type: session.type, remaining: session.remaining, running: session.running, done: session.done, drink: session.drink, round: session.round, totalRounds: session.totalRounds });
 }
 
@@ -3005,7 +3042,7 @@ function renderPipState(state) {
   if (time) time.textContent = fmt(Math.ceil(state.remaining));
   if (phase) phase.textContent = state.running ? (state.type === "focus" ? "Focus" : "Break") : "Paused";
   if (toggle) toggle.textContent = state.running ? "⏸ Pause" : "▶ Resume";
-  if (end) end.disabled = !state.running;
+  if (end) end.disabled = false;   // End works while paused, as in the main window
   if (skip) skip.hidden = state.type === "focus";
   if (drink) drink.textContent = state.type === "focus" ? (DRINK_ICON[state.drink] || "☕") : "🧋";
   if (liquid) {
@@ -3313,7 +3350,13 @@ function renderAchievements() {
 function toast(icon, title, desc, gold) {
   const t = document.createElement("div");
   t.className = "toast" + (gold ? " gold" : "");
-  t.innerHTML = '<span class="t-ic">' + icon + "</span><div><div class='t-t'>" + title + "</div><div class='t-d'>" + desc + "</div></div>";
+  // built with textContent: titles can contain user input (nickname, file names)
+  const ic = document.createElement("span"); ic.className = "t-ic"; ic.textContent = icon;
+  const body = document.createElement("div");
+  const tt = document.createElement("div"); tt.className = "t-t"; tt.textContent = title;
+  const td = document.createElement("div"); td.className = "t-d"; td.textContent = desc;
+  body.append(tt, td);
+  t.append(ic, body);
   $("#toasts").appendChild(t);
   setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 350); }, 3200);
 }
@@ -3382,11 +3425,12 @@ function importSave(file) {
       // both the old (cozycup) and new (pourOverFocus) wrappers are valid
       const data = (parsed && parsed.data && (parsed.app === "cozycup" || parsed.app === "pourOverFocus")) ? parsed.data : parsed;
       if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("shape");
-      if (typeof data.balance !== "number" && !data.settings) throw new Error("shape");
+      if (!("balance" in data) && !data.settings) throw new Error("shape");
+      const next = sanitizeState(data);   // validate first: a bad file must not touch the current save
       stopAmbience(); ambNodes = null;
       endSession();                       // clears any live session / brew state
-      lsSet(LS_KEY, JSON.stringify(data));
-      S = loadState();                    // sanitize: merge with defaults, clamp values
+      S = next;
+      saveState();
       applyTheme();
       renderExperience();
       renderHeader();
@@ -3421,16 +3465,26 @@ function playerId() {
   return S.player.id;
 }
 
+/* remembers whether a leaderboard backend has ever answered on this origin.
+   Static hosts (GitHub Pages, file://) have none, so automatic round reports
+   stay off there instead of logging a failed POST after every round. */
+const LB_SEEN_KEY = "pourFocus.lbBackend.v1";
+const API_USABLE = location.protocol.startsWith("http");
+
 async function lbFetch(path, opts) {
+  if (!API_USABLE) return null;
   try {
     const res = await fetch(path, opts);
-    if (!res.ok) return null;
-    return await res.json();
+    if (!res.ok) { lsDel(LB_SEEN_KEY); return null; }
+    const json = await res.json();
+    lsSet(LB_SEEN_KEY, "1");
+    return json;
   } catch (e) { return null; }
 }
 
 /* report focus minutes + cash earned; fire-and-forget, offline-safe */
 function reportStats(minutes, cash) {
+  if (lsGet(LB_SEEN_KEY) !== "1") return;   // no backend seen yet (static hosting)
   lbFetch(API.report, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -3446,7 +3500,7 @@ function lbStatus(msg, live) {
 
 function renderLeaderboard(snap) {
   LB.last = snap;
-  const rows = snap[LB.mode === "all" ? "all" : "today"];
+  const rows = (snap && Array.isArray(snap[LB.mode === "all" ? "all" : "today"])) ? snap[LB.mode === "all" ? "all" : "today"] : [];
   const list = $("#lbList");
   if (!rows.length) {
     list.innerHTML = '<div class="lb-empty">No brewers yet — finish a focus round to claim the top spot ☕</div>';
@@ -3461,8 +3515,8 @@ function renderLeaderboard(snap) {
     row.innerHTML =
       '<span class="lb-rank">' + medal + "</span>" +
       '<span class="lb-name">' + esc(r.name) + (you ? '<em class="you-chip">You</em>' : "") + "</span>" +
-      '<span class="lb-min">' + r.minutes + "m</span>" +
-      '<span class="lb-cash">🪙 $' + r.cash + "</span>";
+      '<span class="lb-min">' + esc(r.minutes) + "m</span>" +
+      '<span class="lb-cash">🪙 $' + esc(r.cash) + "</span>";
     list.appendChild(row);
   });
 }
@@ -3481,7 +3535,9 @@ function openLeaderboard() {
   lbStatus("Connecting…", false);
   lbRefresh();
   if (LB.es) LB.es.close();
+  if (LB.timer) clearInterval(LB.timer);
   LB.errors = 0;
+  if (!API_USABLE) { lbStatus("○ Offline — open the app over http", false); return; }
   try {
     LB.es = new EventSource(API.stream);
     LB.es.addEventListener("leaderboard", e => {
@@ -3490,7 +3546,10 @@ function openLeaderboard() {
     });
     LB.es.onerror = () => {
       LB.errors++;
-      if (LB.errors > 5) {            // stop retrying; the 15s poller takes over
+      if (LB.es.readyState === EventSource.CLOSED) {   // e.g. a 404: the browser won't retry
+        LB.es.close(); LB.es = null;
+        lbStatus(LB.last ? "○ Polling only" : "○ Offline — start the server", false);
+      } else if (LB.errors > 5) {     // stop retrying; the 15s poller takes over
         LB.es.close(); LB.es = null;
         lbStatus("○ Polling only", false);
       } else {
@@ -3850,7 +3909,14 @@ function init() {
   $("#ambBtn").classList.toggle("off", !S.ambOn);
   $("#soundBtn").classList.toggle("off", !S.soundOn);
   $("#notifBtn").classList.toggle("off", !S.notifOn);
-  if (S.ambOn) startAmbience();
+  // browsers block audio until the user interacts: start saved ambience on the first gesture
+  if (S.ambOn) {
+    const kick = () => {
+      ["pointerdown", "keydown"].forEach(t => document.removeEventListener(t, kick, true));
+      startAmbience();
+    };
+    ["pointerdown", "keydown"].forEach(t => document.addEventListener(t, kick, true));
+  }
 
   // PWA: service worker + installability
   registerServiceWorker();
