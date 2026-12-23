@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "ritual": {
+    "bases": [
+      { "id": "coffee", "label": "Coffee" },
+      { "id": "espresso", "label": "Espresso" },
+      { "id": "matcha", "label": "Matcha" },
+      { "id": "tea", "label": "Tea" },
+      { "id": "kava", "label": "Kava" }
+    ],
+    "milks": [
+      { "id": "oat", "label": "Oat" },
+      { "id": "almond", "label": "Almond" },
+      { "id": "whole-milk", "label": "Whole milk" },
+      { "id": "pistachio", "label": "Pistachio" }
+    ],
+    "syrups": [
+      { "id": "maple-brown", "label": "Maple Brown" },
+      { "id": "miso-caramel", "label": "Miso Caramel" },
+      { "id": "honey", "label": "Honey" },
+      { "id": "maple-syrup", "label": "Maple Syrup" },
+      { "id": "salted-maple", "label": "Salted Maple" },
+      { "id": "honey-vanilla", "label": "Honey Vanilla" }
+    ],
+    "sweetness": [
+      { "id": "regular", "label": "Regular" },
+      { "id": "half-sweet", "label": "Half sweet" },
+      { "id": "light-sweet", "label": "Light sweet" }
+    ],
+    "addOns": [
+      { "id": "matcha-boost", "label": "Matcha boost" },
+      { "id": "extra-shot", "label": "Extra shot of espresso" },
+      { "id": "extra-shot-x2", "label": "2 extra shots of espresso" }
+    ],
+    "toppings": [
+      { "id": "whipped-honey", "label": "Whipped honey" },
+      { "id": "double-whipped-honey", "label": "Double whipped honey" },
+      { "id": "cowy-whip", "label": "Cowy Whip (top and bottom)" }
+    ]
+  },
+
+  "allergens": [
+    { "id": "sesame", "label": "Sesame", "icon": "sesame-seed" },
+    { "id": "gluten", "label": "Gluten", "icon": "wheat" },
+    { "id": "soy", "label": "Soy", "icon": "soybean" },
+    { "id": "peanuts", "label": "Peanuts", "icon": "peanut" },
+    { "id": "dairy", "label": "Dairy", "icon": "milk-carton" },
+    { "id": "tree-nuts", "label": "Tree nuts", "icon": "tree-nut" },
+    { "id": "animal-based", "label": "Animal based", "icon": "animal" },
+    { "id": "egg", "label": "Egg", "icon": "egg" },
+    { "id": "coconut", "label": "Coconut", "icon": "coconut" }
+  ],
+
+  "shops": [
+    {
+      "id": "whisk-and-crumb",
+      "name": "Whisk & Crumb",
+      "type": "Matcha & coffee cafe",
+      "note": "All drinks can be requested light or half sweet. All coffee drinks are available with matcha, and all matcha drinks are available with coffee.",
+      "pricing": {
+        "basePriceCents": { "matcha": 650, "coffee": 650 },
+        "milkCents": { "pistachio": 150 },
+        "syrupCents": 100,
+        "addOnCents": { "matcha-boost": 150, "extra-shot": 125, "extra-shot-x2": 225 },
+        "toppingCents": { "whipped-honey": 100, "double-whipped-honey": 150, "cowy-whip": 150 }
+      },
+      "sections": [
+        {
+          "id": "coffee-classics",
+          "title": "Coffee Classics",
+          "items": [
+            { "id": "single-espresso", "name": "Single Espresso", "priceCents": 300, "base": "espresso" },
+            { "id": "double-espresso", "name": "Double Espresso", "priceCents": 500, "base": "espresso" },
+            { "id": "coffee-americano", "name": "Coffee Americano", "priceCents": 550, "base": "espresso", "description": "3 shots of espresso + water" },
+            { "id": "latte", "name": "Latte", "priceCents": 650, "base": "espresso", "description": "Espresso + milk, unsweetened", "choosesMilk": true }
+          ]
+        },
+        {
+          "id": "signature-coffee",
+          "title": "Signature Coffee",
+          "items": [
+            { "id": "whisk-and-crumb-latte", "name": "Whisk & Crumb Latte", "priceCents": 750, "base": "espresso", "description": "Espresso latte + Honey Vanilla syrup", "choosesMilk": true },
+            { "id": "maple-brown-latte", "name": "Maple Brown Latte", "priceCents": 750, "base": "espresso", "description": "Espresso latte + Maple Brown syrup", "choosesMilk": true },
+            { "id": "miso-caramel-latte", "name": "Miso Caramel Latte", "priceCents": 750, "base": "espresso", "description": "Espresso latte + Miso Caramel syrup", "choosesMilk": true }
+          ]
+        },
+        {
+          "id": "shizuoka-first-harvest-matcha",
+          "title": "Shizuoka First Harvest Matcha",
+          "items": [
+            { "id": "matcha-americano", "name": "Matcha Americano", "priceCents": 650, "base": "matcha", "description": "Matcha + water", "choosesMilk": false },
+            { "id": "matcha-latte", "name": "Matcha Latte", "priceCents": 650, "base": "matcha", "description": "Matcha + milk", "choosesMilk": true }
+          ]
+        },
+        {
+          "id": "signature-matcha",
+          "title": "Signature Matcha",
+          "items": [
+            { "id": "whisk-and-crumb_matcha", "name": "Whisk & Crumb Matcha", "priceCents": 750, "base": "matcha", "description": "Matcha latte + Honey Vanilla syrup", "choosesMilk": true },
+            { "id": "brunei-dirty-matcha", "name": "Brunei Dirty Matcha", "priceCents": 800, "base": "matcha", "description": "Matcha latte + a shot of espresso, lightly sweetened with maple syrup", "choosesMilk": true },
+            { "id": "yuzu-matcha-spritz", "name": "Yuzu Matcha Spritz", "priceCents": 750, "base": "matcha", "description": "matcha + yuzu + honey + sparkling water", "choosesMilk": false },
+            { "id": "cinnamon-roll-matcha", "name": "Cinnamon Roll Matcha", "priceCents": 850, "base": "matcha", "description": "matcha + cinnamon + coconut sugar, and maple syrup", "choosesMilk": true },
+            { "id": "banana-bread-matcha", "name": "Banana Bread Matcha", "priceCents": 850, "base": "matcha", "description": "matcha latte + caramelized banana, coconut sugar, cinnamon", "choosesMilk": true }
+          ]
+        }
+      ]
+    }
+  ]
+}
